@@ -1,0 +1,16 @@
+{
+  "name": "madhukar-aqua-erp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix backend install --omit=dev && npm --prefix frontend install && npm --prefix frontend run build",
+    "start": "node backend/src/server.js",
+    "admin:create": "npm --prefix backend run admin:create",
+    "admin:reset-password": "npm --prefix backend run admin:reset-password",
+    "test": "npm --prefix backend test"
+  }
+}
