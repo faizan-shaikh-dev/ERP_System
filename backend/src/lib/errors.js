@@ -1,3 +1,34 @@
+export function sanitizeLogText(value, maxLength = 500) {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .replace(/mysql:\/\/[^\s'"]+/gi, 'mysql://[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED_JWT]')
+    .replace(/\$argon2[a-z0-9$,.=+/-]+/gi, '[REDACTED_HASH]')
+    .replace(/(password|secret|token|cookie|authorization)\s*[:=]\s*[^\s,;]+/gi, '$1=[REDACTED]');
+  return cleaned.length > maxLength ? `${cleaned.slice(0, maxLength)}...[truncated]` : cleaned;
+}
+
+/**
+ * Extracts safe diagnostic metadata for server-side logs.
+ * Never includes SQL query text, bound parameters, request bodies, headers, hashes, or secrets.
+ */
+export function serializeErrorForLog(error) {
+  if (!error || typeof error !== 'object') {
+    return { name: 'Error', message: sanitizeLogText(String(error)) ?? 'Unknown error' };
+  }
+
+  return {
+    name: typeof error.name === 'string' ? error.name : 'Error',
+    code: typeof error.code === 'string' ? error.code : undefined,
+    errno: typeof error.errno === 'number' ? error.errno : undefined,
+    sqlState: typeof error.sqlState === 'string' ? error.sqlState : undefined,
+    message: sanitizeLogText(error.message) ?? 'Unexpected error',
+    sqlMessage: sanitizeLogText(error.sqlMessage),
+    stack: sanitizeLogText(error.stack, 4000),
+  };
+}
+
 export class AppError extends Error {
   constructor(statusCode, message, code = 'APP_ERROR') {
     super(message);

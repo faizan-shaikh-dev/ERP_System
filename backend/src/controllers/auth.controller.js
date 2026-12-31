@@ -2,7 +2,7 @@ import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { db, withTransaction } from '../db.js';
 import { recordAuditEvent } from '../lib/audit.js';
-import { AppError } from '../lib/errors.js';
+import { AppError, serializeErrorForLog } from '../lib/errors.js';
 import { LoginThrottle } from '../lib/login-throttle.js';
 import { isEmailOtpConfigured, sendPasswordResetOtpEmail } from '../lib/mailer.js';
 import {
@@ -59,7 +59,10 @@ export function createAuthController(app, { loginThrottle = new LoginThrottle() 
           entityId: user?.id ?? null,
           requestId: request.id,
           afterData: { username },
-        }).catch((err) => request.log.error({ err }, 'Failed to write login failure audit event'));
+        }).catch((err) => {
+          const safeErr = serializeErrorForLog(err);
+          request.log.error({ error: safeErr }, `Failed to write login failure audit event [${safeErr.code ?? safeErr.name}]: ${safeErr.sqlMessage ?? safeErr.message}`);
+        });
         return reply.code(401).send({ error: 'Username or password is incorrect', code: 'INVALID_CREDENTIALS' });
       }
 
@@ -189,7 +192,10 @@ export function createAuthController(app, { loginThrottle = new LoginThrottle() 
           entityType: 'app_user',
           entityId: user.id,
           requestId: request.id,
-        }).catch((err) => request.log.error({ err }, 'Failed to write password change failure audit event'));
+        }).catch((err) => {
+          const safeErr = serializeErrorForLog(err);
+          request.log.error({ error: safeErr }, `Failed to write password change failure audit event [${safeErr.code ?? safeErr.name}]: ${safeErr.sqlMessage ?? safeErr.message}`);
+        });
         throw new AppError(401, 'Current password is incorrect', 'INVALID_CREDENTIALS');
       }
 

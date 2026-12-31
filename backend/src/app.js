@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { AppError, mapDatabaseError } from './lib/errors.js';
+import { AppError, mapDatabaseError, serializeErrorForLog } from './lib/errors.js';
 import authMiddleware, {
   JWT_AUDIENCE,
   JWT_ISSUER,
@@ -107,6 +107,7 @@ export async function buildApp(options = {}) {
         'req.headers.authorization',
         'req.headers.cookie',
         'req.headers["x-csrf-token"]',
+        'res.headers["set-cookie"]',
         'req.body.password',
         'req.body.currentPassword',
         'req.body.newPassword',
@@ -220,8 +221,20 @@ export async function buildApp(options = {}) {
       });
     }
 
-    request.log.error({ err: error }, 'Request failed');
     const statusCode = error.statusCode && error.statusCode < 500 ? error.statusCode : 500;
+    const safeError = serializeErrorForLog(error);
+    const errorTag = safeError.code ?? safeError.name;
+    const errorDetail = safeError.sqlMessage ?? safeError.message;
+    request.log.error(
+      {
+        requestId: request.id,
+        method: request.method,
+        path: (request.url || '/').split('?')[0],
+        statusCode,
+        error: safeError,
+      },
+      `Request failed [${errorTag}]: ${errorDetail}`,
+    );
     return reply.code(statusCode).send({
       error: statusCode === 500 ? 'Internal server error' : error.message,
       code: statusCode === 500 ? 'INTERNAL_ERROR' : 'REQUEST_ERROR',
