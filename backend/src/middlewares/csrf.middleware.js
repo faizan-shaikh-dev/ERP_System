@@ -12,7 +12,7 @@ export async function verifyOriginMiddleware(request, reply) {
   }
 
   const origin = request.headers.origin;
-  if (origin && origin !== config.webOrigin) {
+  if (origin && !config.allowedOrigins.includes(origin)) {
     return reply.code(403).send({ error: 'Request origin is not allowed', code: 'CSRF_ORIGIN_MISMATCH' });
   }
 }

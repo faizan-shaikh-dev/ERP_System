@@ -1,3 +1,5 @@
+import { buildApiUrl } from './config.js';
+
 const CSRF_COOKIE_NAME = 'erp_csrf';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -49,7 +51,7 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const response = await fetch(path, {
+  const response = await fetch(buildApiUrl(path), {
     method,
     credentials: 'include',
     headers,

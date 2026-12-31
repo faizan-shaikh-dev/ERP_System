@@ -156,11 +156,18 @@ export async function buildApp(options = {}) {
       allowedAud: JWT_AUDIENCE,
     },
   });
+  const allowedOriginSet = new Set(config.allowedOrigins);
   await app.register(cors, {
-    origin: config.webOrigin,
+    origin: (origin, cb) => {
+      // Allow non-browser or same-origin requests without an Origin header.
+      if (!origin) return cb(null, true);
+      if (allowedOriginSet.has(origin)) return cb(null, true);
+      return cb(null, false);
+    },
     credentials: true,
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    maxAge: 600,
   });
   await app.register(rateLimit, GLOBAL_RATE_LIMIT);
 

@@ -32,6 +32,23 @@ function optionalPositiveInt(name, fallback) {
   return num;
 }
 
+function normalizeOrigin(value, name) {
+  const trimmed = String(value ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    throw new Error(`${name} cannot be empty`);
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`${name} contains an invalid URL: ${trimmed}`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`${name} must use http:// or https://: ${trimmed}`);
+  }
+  return parsed.origin;
+}
+
 const nodeEnv = required('NODE_ENV', 'development');
 const port = Number(required('PORT', '3000'));
 const dbPort = Number(required('DB_PORT', '3306'));
@@ -39,7 +56,14 @@ const dbUser = required('DB_USER', 'root');
 const dbSslEnabled = optionalBoolean('DB_SSL', false);
 const dbSslCaPath = process.env.DB_SSL_CA?.trim() || null;
 const authSecret = required('AUTH_SECRET');
-const webOrigin = required('WEB_ORIGIN', 'http://localhost:5173');
+const webOrigin = normalizeOrigin(required('WEB_ORIGIN', 'http://localhost:5173'), 'WEB_ORIGIN');
+const extraCorsOrigins = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((item) => item.trim())
+  .filter(Boolean)
+  .map((item) => normalizeOrigin(item, 'CORS_ORIGINS'));
+const allowedOrigins = Object.freeze([...new Set([webOrigin, ...extraCorsOrigins])]);
+const cookieDomain = process.env.COOKIE_DOMAIN?.trim() || null;
 const trustProxy = optionalBoolean('TRUST_PROXY', false);
 const bindHost = required('HOST', '127.0.0.1');
 const serveStatic = optionalBoolean('SERVE_STATIC', false);
@@ -65,8 +89,8 @@ if (nodeEnv === 'production') {
   if (dbUser.toLowerCase() === 'root') {
     throw new Error('Refusing to start in production using MySQL root account; use a least-privilege DB_USER');
   }
-  if (!webOrigin.startsWith('https://')) {
-    throw new Error('Refusing to start in production with a non-HTTPS WEB_ORIGIN');
+  if (!allowedOrigins.every((origin) => origin.startsWith('https://'))) {
+    throw new Error('Refusing to start in production with a non-HTTPS WEB_ORIGIN or CORS_ORIGINS');
   }
 }
 
@@ -84,6 +108,8 @@ export const config = Object.freeze({
   bindHost,
   port,
   webOrigin,
+  allowedOrigins,
+  cookieDomain,
   trustProxy,
   serveStatic,
   staticDir,

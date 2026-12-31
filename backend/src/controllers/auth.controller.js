@@ -13,7 +13,7 @@ import {
   safeHexEqual,
 } from '../lib/recovery.js';
 import { normalizeOptionalText, normalizeRequiredText } from '../lib/validation.js';
-import { SESSION_COOKIE } from '../middlewares/auth.middleware.js';
+import { CSRF_COOKIE, SESSION_COOKIE } from '../middlewares/auth.middleware.js';
 import { userModel } from '../models/user.model.js';
 
 const dummyPasswordHash = await argon2.hash(randomBytes(32).toString('hex'), { type: argon2.argon2id });
@@ -89,6 +89,7 @@ export function createAuthController(app, { loginThrottle = new LoginThrottle() 
       const unusedRecoveryCodes = await userModel.countUnusedRecoveryCodes(id);
       return {
         user: { id, username, displayName, email, phone, role },
+        csrfToken: request.cookies?.[CSRF_COOKIE] ?? null,
         recovery: {
           unusedRecoveryCodes,
           emailOtpConfigured: isEmailOtpConfigured(),

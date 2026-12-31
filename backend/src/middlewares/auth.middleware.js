@@ -38,6 +38,7 @@ export function issueSessionCookies(app, reply, user) {
   );
   const csrfToken = createCsrfToken();
   const secure = config.nodeEnv === 'production';
+  const domainOption = config.cookieDomain ? { domain: config.cookieDomain } : {};
 
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -45,6 +46,7 @@ export function issueSessionCookies(app, reply, user) {
     sameSite: 'strict',
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
+    ...domainOption,
   });
   reply.setCookie(CSRF_COOKIE, csrfToken, {
     httpOnly: false,
@@ -52,14 +54,16 @@ export function issueSessionCookies(app, reply, user) {
     sameSite: 'strict',
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
+    ...domainOption,
   });
   return csrfToken;
 }
 
 export function clearSessionCookies(reply) {
   const secure = config.nodeEnv === 'production';
-  reply.clearCookie(SESSION_COOKIE, { httpOnly: true, secure, sameSite: 'strict', path: '/' });
-  reply.clearCookie(CSRF_COOKIE, { httpOnly: false, secure, sameSite: 'strict', path: '/' });
+  const domainOption = config.cookieDomain ? { domain: config.cookieDomain } : {};
+  reply.clearCookie(SESSION_COOKIE, { httpOnly: true, secure, sameSite: 'strict', path: '/', ...domainOption });
+  reply.clearCookie(CSRF_COOKIE, { httpOnly: false, secure, sameSite: 'strict', path: '/', ...domainOption });
 }
 
 export async function authenticateMiddleware(request, reply) {

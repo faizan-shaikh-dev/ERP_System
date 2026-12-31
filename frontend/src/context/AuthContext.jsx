@@ -13,6 +13,9 @@ export function AuthProvider({ children }) {
       const data = await apiRequest('/api/auth/me', {
         skipUnauthorizedHandler: true,
       });
+      if (data.csrfToken) {
+        setCsrfToken(data.csrfToken);
+      }
       setUser(data.user);
       setRecovery(data.recovery ?? { unusedRecoveryCodes: 0, emailOtpConfigured: false });
     } catch {
