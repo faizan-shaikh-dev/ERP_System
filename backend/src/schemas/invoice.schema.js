@@ -10,6 +10,7 @@ export const listInvoicesSchema = {
     additionalProperties: false,
     properties: {
       search: { type: 'string', maxLength: 200 },
+      distributorId: positiveIdString,
       customerId: positiveIdString,
       status: { type: 'string', enum: invoiceStatuses },
       fromDate: { type: 'string', pattern: DATE_PATTERN },

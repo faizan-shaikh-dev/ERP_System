@@ -60,6 +60,7 @@ export const invoiceController = {
 
     const { rows, total } = await invoiceModel.list({
       search: normalizeOptionalText(request.query.search),
+      distributorId: request.query.distributorId,
       customerId: request.query.customerId,
       status: request.query.status,
       fromDate: request.query.fromDate,

@@ -7,8 +7,10 @@ import { formatPaise, parseRupeesToPaise, todayIsoDate } from '../lib/format.js'
 export function PaymentsPage() {
   const { t, statusLabel } = useLanguage();
   const [data, setData] = useState(null);
+  const [distributors, setDistributors] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [customerInvoices, setCustomerInvoices] = useState([]);
+  const [selectedDistributorId, setSelectedDistributorId] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -31,8 +33,12 @@ export function PaymentsPage() {
 
   const loadCustomers = useCallback(async () => {
     try {
-      const res = await apiRequest('/api/customers?isActive=true&limit=100');
-      setCustomers(res.items);
+      const [distRes, custRes] = await Promise.all([
+        apiRequest('/api/distributors?isActive=true&limit=100'),
+        apiRequest('/api/customers?isActive=true&limit=100'),
+      ]);
+      setDistributors(distRes.items);
+      setCustomers(custRes.items);
     } catch {
       // surfaced in table
     }
@@ -42,17 +48,34 @@ export function PaymentsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest(`/api/payments${buildQuery({ search, status: statusFilter, page, limit: 20 })}`);
+      const res = await apiRequest(
+        `/api/payments${buildQuery({ distributorId: selectedDistributorId, search, status: statusFilter, page, limit: 20 })}`,
+      );
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load payments.');
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, page]);
+  }, [selectedDistributorId, search, statusFilter, page]);
 
   useEffect(() => { void loadCustomers(); }, [loadCustomers]);
   useEffect(() => { void load(); }, [load]);
+
+  const filteredCustomers = selectedDistributorId
+    ? customers.filter((c) => c.distributorId === selectedDistributorId)
+    : customers;
+
+  const handleDistributorPick = (distId) => {
+    setSelectedDistributorId(distId);
+    setPage(1);
+    if (!distId) {
+      setCustomerId('');
+      return;
+    }
+    const matching = customers.filter((c) => c.distributorId === distId);
+    setCustomerId(matching.length === 1 ? matching[0].id : '');
+  };
 
   useEffect(() => {
     let active = true;
@@ -138,10 +161,17 @@ export function PaymentsPage() {
               <input id="pay-rcp" value={receiptNumber} onChange={(e) => setReceiptNumber(e.target.value)} placeholder="RCP-001" required />
             </div>
             <div className="field">
+              <label htmlFor="pay-dist">{t('distributor')}</label>
+              <select id="pay-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
+                <option value="">{t('allDistributors')}</option>
+                {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+            <div className="field">
               <label htmlFor="pay-cust">{t('customer')} *</label>
               <select id="pay-cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 <option value="">{t('selectCustomer')}</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
+                {filteredCustomers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
               </select>
             </div>
             <div className="field">
@@ -194,6 +224,13 @@ export function PaymentsPage() {
         <div className="card-header">
           <h2 className="card-title">{t('payments.listTitle')}</h2>
           <div className="toolbar">
+            <div className="field">
+              <label htmlFor="pay-list-dist">{t('distributor')}</label>
+              <select id="pay-list-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
+                <option value="">{t('all')}</option>
+                {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
             <div className="field">
               <label htmlFor="pay-search">{t('search')}</label>
               <input id="pay-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

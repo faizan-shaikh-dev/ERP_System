@@ -21,6 +21,7 @@ export const paymentController = {
 
     const { rows, total } = await paymentModel.list({
       search: normalizeOptionalText(request.query.search),
+      distributorId: request.query.distributorId,
       customerId: request.query.customerId,
       invoiceId: request.query.invoiceId,
       status: request.query.status,

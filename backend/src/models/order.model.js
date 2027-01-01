@@ -39,10 +39,14 @@ export function mapOrderRow(row, items) {
 }
 
 export const orderModel = {
-  async list({ search, customerId, status, fromDate, toDate, limit, offset }, executor = db) {
+  async list({ search, distributorId, customerId, status, fromDate, toDate, limit, offset }, executor = db) {
     const conditions = [];
     const params = [];
 
+    if (distributorId) {
+      conditions.push('c.distributor_id = ?');
+      params.push(distributorId);
+    }
     if (customerId) {
       conditions.push('o.customer_id = ?');
       params.push(customerId);

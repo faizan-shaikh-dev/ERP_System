@@ -33,6 +33,7 @@ export function ReportsPage({ initialTab = 'balances' }) {
   const [balances, setBalances] = useState(null);
   const [balLoading, setBalLoading] = useState(false);
 
+  const [stmtDistId, setStmtDistId] = useState('');
   const [stmtCustomerId, setStmtCustomerId] = useState('');
   const [stmtFrom, setStmtFrom] = useState('');
   const [stmtTo, setStmtTo] = useState('');
@@ -108,7 +109,22 @@ export function ReportsPage({ initialTab = 'balances' }) {
   }, [paidDistId, paidFrom, paidTo, paidPage]);
 
   useEffect(() => { if (tab === 'balances') void loadBalances(); }, [tab, loadBalances]);
+  useEffect(() => { if (tab === 'statement') void loadStatement(); }, [tab, loadStatement]);
   useEffect(() => { if (tab === 'paid') void loadPaidBills(); }, [tab, loadPaidBills]);
+
+  const stmtFilteredCustomers = stmtDistId
+    ? customers.filter((c) => c.distributorId === stmtDistId)
+    : customers;
+
+  const handleStmtDistributorPick = (distId) => {
+    setStmtDistId(distId);
+    if (!distId) {
+      setStmtCustomerId('');
+      return;
+    }
+    const matching = customers.filter((c) => c.distributorId === distId);
+    setStmtCustomerId(matching.length === 1 ? matching[0].id : '');
+  };
 
   const exportBalancesCsv = () => {
     if (!balances) return;
@@ -228,10 +244,17 @@ export function ReportsPage({ initialTab = 'balances' }) {
             <h2 className="card-title">{t('reports.statementTitle')}</h2>
             <div className="toolbar">
               <div className="field">
+                <label htmlFor="stmt-dist">{t('distributor')}</label>
+                <select id="stmt-dist" value={stmtDistId} onChange={(e) => handleStmtDistributorPick(e.target.value)}>
+                  <option value="">{t('all')}</option>
+                  {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
                 <label htmlFor="stmt-cust">{t('customer')} *</label>
                 <select id="stmt-cust" value={stmtCustomerId} onChange={(e) => setStmtCustomerId(e.target.value)}>
                   <option value="">{t('selectCustomer')}</option>
-                  {customers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
+                  {stmtFilteredCustomers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
                 </select>
               </div>
               <div className="field">

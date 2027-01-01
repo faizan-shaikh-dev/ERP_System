@@ -46,14 +46,14 @@ export function DeliveriesPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest(`/api/deliveries${buildQuery({ page, limit: 20 })}`);
+      const res = await apiRequest(`/api/deliveries${buildQuery({ distributorId: sheetDistId, page, limit: 20 })}`);
       setRunsData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load delivery runs.');
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [sheetDistId, page]);
 
   const loadSheet = useCallback(async () => {
     setSheetLoading(true);
@@ -77,6 +77,29 @@ export function DeliveriesPage() {
   const eligibleCustomers = distributorId
     ? customers.filter((c) => c.distributorId === null || c.distributorId === distributorId)
     : customers;
+
+  const handleRunDistributorPick = (distId) => {
+    setDistributorId(distId);
+    setSheetDistId(distId);
+    setPage(1);
+    if (!distId) {
+      setStops([{ customerId: '', deliveredQuantity: '0', milkQuantity: '0', emptyCansReturned: '0', cashRupees: '0', status: 'pending' }]);
+      return;
+    }
+    const matching = customers.filter((c) => c.distributorId === distId);
+    if (matching.length > 0) {
+      setStops(matching.map((c) => ({
+        customerId: c.id,
+        deliveredQuantity: '0',
+        milkQuantity: '0',
+        emptyCansReturned: '0',
+        cashRupees: '0',
+        status: 'pending',
+      })));
+    } else {
+      setStops([{ customerId: '', deliveredQuantity: '0', milkQuantity: '0', emptyCansReturned: '0', cashRupees: '0', status: 'pending' }]);
+    }
+  };
 
   const handleCreateRun = async (e) => {
     e.preventDefault();
@@ -276,7 +299,7 @@ export function DeliveriesPage() {
                   </div>
                   <div className="field">
                     <label htmlFor="run-dist">{t('distributor')} *</label>
-                    <select id="run-dist" value={distributorId} onChange={(e) => setDistributorId(e.target.value)} required>
+                    <select id="run-dist" value={distributorId} onChange={(e) => handleRunDistributorPick(e.target.value)} required>
                       <option value="">{t('selectDistributor')}</option>
                       {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.vanNumber ? ` (${d.vanNumber})` : ''}</option>)}
                     </select>
@@ -348,6 +371,15 @@ export function DeliveriesPage() {
           <div className="card">
             <div className="card-header">
               <h2 className="card-title">{t('deliveries.recentRuns')}</h2>
+              <div className="toolbar">
+                <div className="field">
+                  <label htmlFor="run-filter-dist">{t('distributor')}</label>
+                  <select id="run-filter-dist" value={sheetDistId} onChange={(e) => { setSheetDistId(e.target.value); setPage(1); }}>
+                    <option value="">{t('all')}</option>
+                    {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+              </div>
             </div>
             {loading ? <LoadingState /> : (
               <>

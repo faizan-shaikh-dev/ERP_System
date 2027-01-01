@@ -15,8 +15,10 @@ const NEXT_STATUSES = {
 export function OrdersPage() {
   const { t, statusLabel } = useLanguage();
   const [data, setData] = useState(null);
+  const [distributors, setDistributors] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
+  const [selectedDistributorId, setSelectedDistributorId] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -34,10 +36,12 @@ export function OrdersPage() {
 
   const loadRefs = useCallback(async () => {
     try {
-      const [custRes, prodRes] = await Promise.all([
+      const [distRes, custRes, prodRes] = await Promise.all([
+        apiRequest('/api/distributors?isActive=true&limit=100'),
         apiRequest('/api/customers?isActive=true&limit=100'),
         apiRequest('/api/products?isActive=true&limit=100'),
       ]);
+      setDistributors(distRes.items);
       setCustomers(custRes.items);
       setProducts(prodRes.items);
     } catch {
@@ -50,7 +54,7 @@ export function OrdersPage() {
     setError(null);
     try {
       const res = await apiRequest(
-        `/api/orders${buildQuery({ search, status: statusFilter, page, limit: 20 })}`,
+        `/api/orders${buildQuery({ distributorId: selectedDistributorId, search, status: statusFilter, page, limit: 20 })}`,
       );
       setData(res);
     } catch (err) {
@@ -58,10 +62,25 @@ export function OrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, page]);
+  }, [selectedDistributorId, search, statusFilter, page]);
 
   useEffect(() => { void loadRefs(); }, [loadRefs]);
   useEffect(() => { void load(); }, [load]);
+
+  const filteredCustomers = selectedDistributorId
+    ? customers.filter((c) => c.distributorId === selectedDistributorId)
+    : customers;
+
+  const handleDistributorPick = (distId) => {
+    setSelectedDistributorId(distId);
+    setPage(1);
+    if (!distId) {
+      setCustomerId('');
+      return;
+    }
+    const matching = customers.filter((c) => c.distributorId === distId);
+    setCustomerId(matching.length === 1 ? matching[0].id : '');
+  };
 
   const updateLine = (idx, patch) => {
     setLines((prev) => prev.map((line, i) => (i === idx ? { ...line, ...patch } : line)));
@@ -150,10 +169,17 @@ export function OrdersPage() {
               <input id="ord-num" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="ORD-001" required />
             </div>
             <div className="field">
+              <label htmlFor="ord-dist">{t('distributor')}</label>
+              <select id="ord-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
+                <option value="">{t('allDistributors')}</option>
+                {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+            <div className="field">
               <label htmlFor="ord-cust">{t('customer')} *</label>
               <select id="ord-cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 <option value="">{t('selectCustomer')}</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
+                {filteredCustomers.map((c) => <option key={c.id} value={c.id}>{c.accountNumber} — {c.name}</option>)}
               </select>
             </div>
             <div className="field">
@@ -217,6 +243,13 @@ export function OrdersPage() {
         <div className="card-header">
           <h2 className="card-title">{t('orders.listTitle')}</h2>
           <div className="toolbar">
+            <div className="field">
+              <label htmlFor="ord-list-dist">{t('distributor')}</label>
+              <select id="ord-list-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
+                <option value="">{t('all')}</option>
+                {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
             <div className="field">
               <label htmlFor="ord-search">{t('search')}</label>
               <input id="ord-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

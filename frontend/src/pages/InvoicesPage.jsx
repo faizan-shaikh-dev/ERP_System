@@ -64,7 +64,7 @@ export function InvoicesPage() {
     setError(null);
     try {
       const res = await apiRequest(
-        `/api/invoices${buildQuery({ search, status: statusFilter, page, limit: 20 })}`,
+        `/api/invoices${buildQuery({ distributorId: selectedDistributorId, search, status: statusFilter, page, limit: 20 })}`,
       );
       setData(res);
     } catch (err) {
@@ -72,7 +72,7 @@ export function InvoicesPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, page]);
+  }, [selectedDistributorId, search, statusFilter, page]);
 
   useEffect(() => { void loadRefs(); }, [loadRefs]);
   useEffect(() => { void load(); }, [load]);
@@ -80,6 +80,24 @@ export function InvoicesPage() {
   const filteredCustomers = selectedDistributorId
     ? customers.filter((c) => c.distributorId === selectedDistributorId)
     : customers;
+
+  const handleDistributorPick = (distId) => {
+    setSelectedDistributorId(distId);
+    setPage(1);
+    if (!distId) {
+      setCustomerId('');
+      setAccountNoSearch('');
+      return;
+    }
+    const matching = customers.filter((c) => c.distributorId === distId);
+    if (matching.length === 1) {
+      setCustomerId(matching[0].id);
+      setAccountNoSearch(matching[0].accountNumber);
+    } else {
+      setCustomerId('');
+      setAccountNoSearch('');
+    }
+  };
 
   const handleAccountLookup = () => {
     setError(null);
@@ -278,7 +296,7 @@ export function InvoicesPage() {
             <div className="classic-form">
               <div className="classic-row">
                 <label htmlFor="inv-dist">{t('billing.selectDistributor')}</label>
-                <select id="inv-dist" value={selectedDistributorId} onChange={(e) => { setSelectedDistributorId(e.target.value); setCustomerId(''); }}>
+                <select id="inv-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
                   <option value="">{t('allDistributors')}</option>
                   {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
@@ -435,6 +453,13 @@ export function InvoicesPage() {
         <div className="card-header">
           <h2 className="card-title">{t('billing.billsList')}</h2>
           <div className="toolbar">
+            <div className="field">
+              <label htmlFor="inv-list-dist">{t('distributor')}</label>
+              <select id="inv-list-dist" value={selectedDistributorId} onChange={(e) => handleDistributorPick(e.target.value)}>
+                <option value="">{t('all')}</option>
+                {distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
             <div className="field">
               <label htmlFor="inv-search">{t('search')}</label>
               <input id="inv-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

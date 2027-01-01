@@ -32,10 +32,14 @@ export function mapPaymentRow(row) {
 }
 
 export const paymentModel = {
-  async list({ search, customerId, invoiceId, status, method, fromDate, toDate, limit, offset }, executor = db) {
+  async list({ search, distributorId, customerId, invoiceId, status, method, fromDate, toDate, limit, offset }, executor = db) {
     const conditions = [];
     const params = [];
 
+    if (distributorId) {
+      conditions.push('c.distributor_id = ?');
+      params.push(distributorId);
+    }
     if (customerId) {
       conditions.push('p.customer_id = ?');
       params.push(customerId);

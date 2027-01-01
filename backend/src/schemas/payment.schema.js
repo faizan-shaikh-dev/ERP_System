@@ -11,6 +11,7 @@ export const listPaymentsSchema = {
     additionalProperties: false,
     properties: {
       search: { type: 'string', maxLength: 200 },
+      distributorId: positiveIdString,
       customerId: positiveIdString,
       invoiceId: positiveIdString,
       status: { type: 'string', enum: paymentStatuses },

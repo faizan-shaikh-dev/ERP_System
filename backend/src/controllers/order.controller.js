@@ -54,6 +54,7 @@ export const orderController = {
 
     const { rows, total } = await orderModel.list({
       search: normalizeOptionalText(request.query.search),
+      distributorId: request.query.distributorId,
       customerId: request.query.customerId,
       status: request.query.status,
       fromDate: request.query.fromDate,
